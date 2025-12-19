@@ -25,22 +25,32 @@ else
     setlocal iskeyword+=@-@
 endif
 
-syn region  bladeEcho       matchgroup=bladeDelimiter start="@\@<!{{" end="}}"  contains=@bladePhp,bladePhpParenBlock  containedin=ALLBUT,@bladeExempt keepend
+syn region  bladeEcho       matchgroup=bladeDelimiter start="@\@1<!{{" end="}}"  contains=@bladePhp,bladePhpParenBlock  containedin=ALLBUT,@bladeExempt keepend
 syn region  bladeEcho       matchgroup=bladeDelimiter start="{!!" end="!!}"  contains=@bladePhp,bladePhpParenBlock  containedin=ALLBUT,@bladeExempt keepend
 syn region  bladeComment    matchgroup=bladeDelimiter start="{{--" end="--}}"  contains=bladeTodo  containedin=ALLBUT,@bladeExempt keepend
 
 syn keyword bladeKeyword @if @elseif @foreach @forelse @for @while @can @cannot @elsecan @elsecannot @include
-    \ @includeIf @each @inject @extends @section @stack @push @unless @yield @parent @hasSection @break @continue
+    \ @includeIf @each @inject @extends @section @stack @push @unless @yield @@parent @hasSection @break @continue
     \ @unset @lang @choice @component @slot @prepend @json @isset @auth @guest @switch @case @includeFirst @empty
     \ @includeWhen @props @livewire @error @production @env @sectionMissing @disabled @readonly @required
-    \ @includeUnless @once @pushOnce
+    \ @includeUnless @once @pushOnce @pushIf @elsePushIf @elsePush @prependOnce @hasstack @context @session @use
+    \ @aware @method @fragment @canany @elsecanany @elseauth @elseguest @bool @vite @dd @dump @js
+    \ @extendsFirst
     \ nextgroup=bladePhpParenBlock skipwhite containedin=ALLBUT,@bladeExempt
 
 syn keyword bladeKeyword @else @endif @endunless @endfor @endforeach @endforelse @endwhile @endcan
     \ @endcannot @stop @append @endsection @endpush @show @overwrite @verbatim @endverbatim @endcomponent
     \ @endslot @endprepend @endisset @endempty @endauth @endguest @endswitch @enderror @endproduction
-    \ @endenv @endonce @endPushOnce
+    \ @endenv @endonce @endPushOnce @endPushIf @endPrependOnce @endcontext @endsession @default @endfragment
+    \ @csrf @endcanany @viteReactRefresh @endlang
     \ containedin=ALLBUT,@bladeExempt
+
+syn keyword bladeAttrParen @class @style @checked @selected @disabled @readonly @required
+    \ nextgroup=bladePhpParenBlock skipwhite containedin=ALLBUT,@bladeAttrExempt
+
+syn match bladeAttrVar "\<:\$\w\+=\@!" contains=phpIdentifier containedin=ALLBUT,@bladeAttrExempt
+syn match bladeAttrString #\<:[A-Za-z0-9-\.]\+=\ze["']# nextgroup=bladePhpQuoteBlock containedin=ALLBUT,@bladeAttrExempt contains=bladeAttrEq
+syn match bladeAttrEq '=' contained
 
 if exists('g:blade_custom_directives')
     exe "syn keyword bladeKeyword @" . join(g:blade_custom_directives, ' @') . " nextgroup=bladePhpParenBlock skipwhite containedin=ALLBUT,@bladeExempt"
@@ -54,9 +64,12 @@ syn region  bladePhpRegion  matchgroup=bladeKeyword start="\<@php\>\s*(\@!" end=
 syn match   bladeKeyword "@php\ze\s*(" nextgroup=bladePhpParenBlock skipwhite containedin=ALLBUT,@bladeExempt
 
 syn region  bladePhpParenBlock  matchgroup=bladeDelimiter start="\s*(" end=")" contains=@bladePhp,bladePhpParenBlock skipwhite contained
+syn region  bladePhpQuoteBlock  matchgroup=bladeDelimiter start='\(\<:[A-Za-z0-9-\.]\+=\)\@50<="' end='"' contains=@bladePhp contained
+syn region  bladePhpQuoteBlock  matchgroup=bladeDelimiter start="\(\<:[A-Za-z0-9-\.]\+=\)\@50<='" end="'" contains=@bladePhp contained
 
 syn cluster bladePhp contains=@phpClTop
-syn cluster bladeExempt contains=bladeComment,bladePhpRegion,bladePhpParenBlock,@htmlTop
+syn cluster bladeExempt contains=bladeComment,bladePhpRegion,bladePhpParenBlock,bladePhpQuoteBlock,@htmlTop
+syn cluster bladeAttrExempt contains=bladeComment,bladePhpRegion,bladePhpParenBlock,bladePhpQuoteBlock
 
 syn cluster htmlPreproc add=bladeEcho,bladeComment,bladePhpRegion
 
@@ -67,6 +80,12 @@ hi def link bladeDelimiter      PreProc
 hi def link bladeComment        Comment
 hi def link bladeTodo           Todo
 hi def link bladeKeyword        Statement
+
+hi def link bladeAttr           PreProc
+hi def link bladeAttrParen      bladeAttr
+hi def link bladeAttrString     bladeAttr
+hi def link bladeAttrVar        bladeAttr
+hi def link bladeAttrEq         htmlTag
 
 let b:current_syntax = 'blade'
 

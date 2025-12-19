@@ -1,5 +1,17 @@
 @props(['foo' => 'bar', 'baz'])
 
+@aware(['parent' => 'property'])
+
+@extends('parent.name')
+@extendsFirst(["page.$id", "page.default"])
+
+@use('App\Models\Example', 'Alias')
+@use('App\Models\{Foo, Bar}')
+@use(function App\Helpers\format_currency)
+@use(const App\Constants\MAX_ATTEMPTS)
+@use(function App\Helpers\{format_currency, format_date})
+@use(const App\Constants\{MAX_ATTEMPTS, DEFAULT_TIMEOUT})
+
 <?php if($foo='bar' ) { $something() } ?>
 Hello, {{ $name }}.
 
@@ -37,6 +49,8 @@ Hello, {!! $name !!}.
 
 @forelse ($users as $user)
     <li>{{ $user->name }}</li>
+    @break ($user->last)
+    @continue ($user->skip)
 @empty
     <p>No users</p>
 @endforelse
@@ -59,6 +73,12 @@ Hello, {!! $name !!}.
     <!-- current user cannot publish the post -->
 @endcannot
 
+@canany(['update', 'view'], $post)
+    <!-- current user can either update or view post -->
+@elsecanany(['create'], \App\Models\Post::class)
+    <!-- current user can create a post -->
+@endcanany
+
 <div>
     @include('shared.errors')
     <form>
@@ -80,9 +100,29 @@ Hello, {!! $name !!}.
 
 @inject('metrics', 'App\Services\MetricsService')
 
-@push('scripts')
+@once
+    @push('scripts')
+        <script src="/example.js"></script>
+    @endpush
+@endonce
+
+@pushOnce('scripts')
     <script src="/example.js"></script>
-@endpush
+@endPushOnce
+
+@pushIf($shouldPush, 'scripts')
+    <script src="/maybe.js"></script>
+@elsePushIf($pushOther, 'scripts')
+    <script src="/other.js"></script>
+@elsePush
+    <script src="/fallback.js"></script>
+@endPushIf
+
+@hasstack('list')
+    <ul>
+        @stack('list')
+    </ul>
+@endif
 
 <head>
     <!-- Head Contents -->
@@ -95,12 +135,23 @@ Hello, {!! $name !!}.
     </title>
 
     @stack('scripts')
+
+    @viteReactRefresh
+    @vite('resources/js/app.jsx')
 </head>
 
 @prepend('scripts')
     <script src="{{ mix('/js/manifest.js') }}"></script>
     <script src="{{ mix('/js/vendor.js') }}"></script>
 @endprepend
+
+@prependOnce('scripts')
+    <script src="{{ mix('/js/prepend.js') }}"></script>
+@endPrependOnce
+
+@fragment('list')
+    <!-- list contents -->
+@endfragment
 
 <div>
     @section('sidebar')
@@ -113,11 +164,49 @@ Hello, {!! $name !!}.
 @section('title', 'Page Title')
 
 @section('sidebar')
-    @parent
+    @@parent
     <p>This is appended to the master sidebar.</p>
 @endsection
 
-<input name="example" {{ old('example') ? 'checked' : '' }} />
+@sectionMissing('navigation')
+    default navigation
+@endif
+
+<form method="POST">
+    @method('PUT')
+    @csrf
+
+    <input name="example" {{ old('example') ? 'checked' : '' }} />
+
+    <input
+        type="checkbox"
+        name="terms"
+        @checked(old('active', $isActive))
+        class="@error('terms') is-invalid @else is-valid @enderror"
+    />
+    @error('terms')
+        <div class="alert alert-danger">{{ $message }}</div>
+    @enderror
+
+    <input
+        type="text"
+        @class($classes)
+        @style($styles)
+        value="initial"
+        @disabled($disable)
+        @readonly($user->isNotAdmin())
+        @required($user->isAdmin())
+        aria-disabled="@bool($disable)"
+    />
+
+    <select name="shape">
+        @foreach ($shapes as $shape)
+            <option value="{{ $shape }}" @selected(old('shape') == $shape)>
+                {{ $shape }}
+            </option>
+        @endforeach
+    </select>
+</form>
 
 <?php
     $collection = collect([
@@ -165,6 +254,7 @@ do_not_highlight@php.net
 
 @lang('messages.welcome')
 @choice('messages.items', 3)
+@endlang
 
 @component('app')
     @slot('title')
@@ -173,6 +263,8 @@ do_not_highlight@php.net
 @endcomponent
 
 @json($foo)
+
+@js($array) {{-- undocumented alternative to {{ Js::from($array) }} --}}
 
 @isset($foo)
     records
@@ -183,17 +275,66 @@ do_not_highlight@php.net
 @endempty
 
 @auth('admin')
-    authenticated
+    authenticated as admin
+@elseauth('editor')
+    authenticated as editor
 @endauth
 
 @guest('admin')
-    not authenticated
+    not authenticated as admin
+@elseguest('editor')
+    not authenticated as admin or guest
 @endguest
+
+@production
+    only in production
+@endproduction
+
+@env(['staging', 'production'])
+    in staging or production
+@endenv
+
+@session('status')
+    session status is {{ $value }}
+@endsession
+
+@context('canonical')
+    <link href="{{ $value }}" rel="canonical">
+@endcontext
 
 @switch($i)
     @case(1)
         case code
         @break
+
+    @default
+        default case
+
 @endswitch
 
-@includeFirst
+<a
+    href="#"
+    @class([
+        'p-4',
+        'active' => $isActive,
+        'big' => $size > 4, // html tag should not end yet
+    ])
+    @style([
+        'margin: 0',
+        'font-weight: bold' => $isActive,
+    ])
+>Link</a>
+
+@includeIf('view.name')
+@includeWhen($condition, 'view.name')
+@includeUnless($condition, 'view.name')
+@includeFirst(['custom.name', 'name'])
+
+<x-profile :$userId :$name />
+<x-profile :user-id="$userId ?? null" :name="$name" />
+
+{{-- double colon prefix not treated as php --}}
+<x-collapse ::class="{ collapsed: isCollapsed }" />
+
+@dd($foo)
+@dump($foo)
